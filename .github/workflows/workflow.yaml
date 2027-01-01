@@ -1,9 +1,5 @@
 name: Lint Tests
-on:
-  pull_request:
-  push:
-    branches:
-      - main
+on: push
 
 concurrency:
   group: 'ci-${{ github.workflow }}-${{ github.ref }}'
@@ -19,10 +15,15 @@ jobs:
       matrix:
         env: [ruff, mypy, pylint, black, isort]
         lint-with:
-          - {tip-versions: false, os: ubuntu-20.04}
-          - {tip-versions: true, os: ubuntu-latest}
+          - {tip-versions: false, os: ubuntu-22.04}
+          - {tip-versions: true, os: ubuntu-22.04}
     name: Check ${{ matrix.lint-with.tip-versions && 'tip-' || '' }}${{ matrix.env }}
     runs-on: ${{ matrix.lint-with.os }}
+    services:
+      pypi_wayback:
+        image: ghcr.io/waleko/pypi-wayback
+        ports:
+          - 8629:8080
     steps:
       - name: "Checkout #1"
         uses: actions/checkout@v3.0.0
@@ -57,6 +58,11 @@ jobs:
       fail-fast: false
     name: Check json format
     runs-on: ubuntu-22.04
+    services:
+      pypi_wayback:
+        image: ghcr.io/waleko/pypi-wayback
+        ports:
+          - 8629:8080
     steps:
       - name: "Checkout #1"
         uses: actions/checkout@v3.0.0
@@ -72,6 +78,11 @@ jobs:
       fail-fast: false
     name: Check docs
     runs-on: ubuntu-22.04
+    services:
+      pypi_wayback:
+        image: ghcr.io/waleko/pypi-wayback
+        ports:
+          - 8629:8080
     steps:
       - name: "Checkout #1"
         uses: actions/checkout@v3.0.0
@@ -102,6 +113,11 @@ jobs:
   shell-lint:
     name: Shell Lint
     runs-on: ubuntu-22.04
+    services:
+      pypi_wayback:
+        image: ghcr.io/waleko/pypi-wayback
+        ports:
+          - 8629:8080
     steps:
       - name: Checkout
         uses: actions/checkout@v3.0.0
@@ -117,8 +133,17 @@ jobs:
 
   check-cla-signers:
     runs-on: ubuntu-22.04
+    services:
+      pypi_wayback:
+        image: ghcr.io/waleko/pypi-wayback
+        ports:
+          - 8629:8080
     steps:
       - uses: actions/checkout@v3.0.0
 
       - name: Check CLA signers file
         run: tools/check-cla-signers
+
+env:
+  PIP_INDEX_URL: http://localhost:8629/2024-01-12
+  UV_INDEX_URL: http://localhost:8629/2024-01-12
